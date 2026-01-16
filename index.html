@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cursos - Eulália Angelim</title>
+    <style>
+        :root {
+            --primary: #6b8e23; /* Verde oliva suave, remete à saúde */
+            --secondary: #f4f7f6;
+            --accent: #d4e157;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--secondary);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 10px;
+        }
+
+        h2 { font-size: 1.2rem; margin-top: 25px; }
+
+        .form-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .form-group { grid-template-columns: 1fr; }
+        }
+
+        input, select, button {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #556b2f;
+        }
+
+        .lista-alunos {
+            margin-top: 30px;
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .lista-alunos th, .lista-alunos td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .lista-alunos th {
+            background-color: var(--accent);
+            color: #444;
+        }
+
+        .checklist-container {
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .pago { background: #d4edda; color: #155724; }
+        .pendente { background: #f8d7da; color: #721c24; }
+
+        .btn-delete {
+            background: #ff4d4d;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Eulália Angelim - Gestão de Cursos</h1>
+    
+    <div id="cadastro">
+        <h2>Registrar Novo Aluno</h2>
+        <div class="form-group">
+            <input type="text" id="nome" placeholder="Nome Completo do Aluno">
+            <input type="date" id="dataCurso">
+            <input type="text" id="contato" placeholder="WhatsApp (ex: 88 9...)">
+            <select id="pagamento">
+                <option value="Pendente">Pagamento: Pendente</option>
+                <option value="Pago">Pagamento: Pago</option>
+            </select>
+        </div>
+        <button onclick="adicionarAluno()" style="width: 100%;">Cadastrar Aluno no Curso</button>
+    </div>
+
+    <hr style="margin-top: 40px; border: 0.5px solid #eee;">
+
+    <h2>Alunos Inscritos</h2>
+    <div style="overflow-x: auto;">
+        <table class="lista-alunos" id="tabelaAlunos">
+            <thead>
+                <tr>
+                    <th>Aluno</th>
+                    <th>Data do Curso</th>
+                    <th>Status</th>
+                    <th>Checklist (OK)</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let alunos = JSON.parse(localStorage.getItem('alunos_eulalia')) || [];
+
+    function adicionarAluno() {
+        const nome = document.getElementById('nome').value;
+        const data = document.getElementById('dataCurso').value;
+        const contato = document.getElementById('contato').value;
+        const pagamento = document.getElementById('pagamento').value;
+
+        if(!nome || !data) {
+            alert("Por favor, preencha o nome e a data do curso.");
+            return;
+        }
+
+        const novoAluno = {
+            id: Date.now(),
+            nome,
+            data,
+            contato,
+            pagamento,
+            checkMaterial: false,
+            checkCertificado: false,
+            checkApostila: false
+        };
+
+        alunos.push(novoAluno);
+        salvarEDesenhar();
+        limparCampos();
+    }
+
+    function toggleCheck(id, campo) {
+        const aluno = alunos.find(a => a.id === id);
+        aluno[campo] = !aluno[campo];
+        salvarEDesenhar();
+    }
+
+    function deletarAluno(id) {
+        if(confirm("Deseja remover este registro?")) {
+            alunos = alunos.filter(a => a.id !== id);
+            salvarEDesenhar();
+        }
+    }
+
+    function salvarEDesenhar() {
+        localStorage.setItem('alunos_eulalia', JSON.stringify(alunos));
+        desenharTabela();
+    }
+
+    function limparCampos() {
+        document.getElementById('nome').value = '';
+        document.getElementById('contato').value = '';
+    }
+
+    function desenharTabela() {
+        const corpo = document.getElementById('corpoTabela');
+        corpo.innerHTML = '';
+
+        alunos.forEach(aluno => {
+            const tr = document.createElement('tr');
+            
+            // Formatação da data para o padrão brasileiro
+            const dataFormatada = aluno.data.split('-').reverse().join('/');
+
+            tr.innerHTML = `
+                <td>
+                    <strong>${aluno.nome}</strong><br>
+                    <small>${aluno.contato}</small>
+                </td>
+                <td>${dataFormatada}</td>
+                <td><span class="badge ${aluno.pagamento === 'Pago' ? 'pago' : 'pendente'}">${aluno.pagamento}</span></td>
+                <td>
+                    <div class="checklist-container">
+                        <label><input type="checkbox" ${aluno.checkMaterial ? 'checked' : ''} onclick="toggleCheck(${aluno.id}, 'checkMaterial')"> Material</label>
+                        <label><input type="checkbox" ${aluno.checkApostila ? 'checked' : ''} onclick="toggleCheck(${aluno.id}, 'checkApostila')"> Apostila</label>
+                        <label><input type="checkbox" ${aluno.checkCertificado ? 'checked' : ''} onclick="toggleCheck(${aluno.id}, 'checkCertificado')"> Certificado</label>
+                    </div>
+                </td>
+                <td>
+                    <button class="btn-delete" onclick="deletarAluno(${aluno.id})">Excluir</button>
+                </td>
+            `;
+            corpo.appendChild(tr);
+        });
+    }
+
+    // Carregar dados ao abrir
+    desenharTabela();
+</script>
+
+</body>
+</html>
